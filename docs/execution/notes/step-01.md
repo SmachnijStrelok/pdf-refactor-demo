@@ -109,8 +109,7 @@ without reading any production caller code.
 
 ## 9. Commit hash
 
-(To be filled in after `git commit` lands; recorded in
-`docs/execution/execution-log.md`.)
+`2b43e93`. Recorded in `docs/execution/execution-log.md`.
 
 ## 10. Commit message
 

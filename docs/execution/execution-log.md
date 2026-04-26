@@ -16,14 +16,15 @@ into 6a/6b/6c and commit 10 split into 10a/10b — see
 | (none) | (baseline) | `4fb9759` | baseline | yes | n/a (Step 1.3) | n/a |
 | (none) | (plan) | `88d2331` | plan | yes | n/a (Step 1.4) | n/a |
 | (none) | (plan refine) | `87ec559` | plan | yes | n/a (Phase A of Step 1.5) | n/a |
-| 01 | Commit 01 | `<HASH-01>` | additive (contracts/DTOs/orchestrator) | yes | preserved (§ A–J all green) | exact match (with `TemplateRegistryInterface` location corrected to `Contract/` — see step-01 note) |
+| 01 | Commit 01 | `2b43e93` | additive (contracts/DTOs/orchestrator) | yes | preserved (§ A–J all green) | exact match (with `TemplateRegistryInterface` location corrected to `Contract/` — see step-01 note) |
+| 02 | Commit 02 | `<HASH-02>` | additive (TwigHtmlRenderer) | yes | preserved (§ A–J all green) | exact match + small refinement to `DocumentRenderException::fromTwigError` signature (architecture-pass stub → first call site) |
 
 (rows appended below as Step 1.5 commits land)
 
 ## Status
 
 - **Plan size**: 16 commits.
-- **Executed**: 1 / 16.
+- **Executed**: 2 / 16.
 - **Working code at every commit**: yes.
 
 ## Per-step note files
