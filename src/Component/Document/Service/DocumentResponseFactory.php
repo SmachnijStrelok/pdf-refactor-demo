@@ -23,20 +23,4 @@ final class DocumentResponseFactory
             ],
         );
     }
-
-    /**
-     * Inline-disposition variant — same content, but rendered in the browser
-     * tab instead of downloaded. Useful for "preview before download" flows.
-     */
-    public function createInlineResponse(GeneratedDocument $document, string $fileName): Response
-    {
-        return new Response(
-            content: $document->content,
-            status: Response::HTTP_OK,
-            headers: [
-                'Content-Type' => $document->mimeType,
-                'Content-Disposition' => sprintf('inline; filename=%s', $fileName),
-            ],
-        );
-    }
 }

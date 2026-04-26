@@ -26,13 +26,4 @@ final class DocumentResponseFactoryTest extends TestCase
         );
     }
 
-    public function testCreateInlineResponseSetsInlineDisposition(): void
-    {
-        $factory = new DocumentResponseFactory();
-        $document = new GeneratedDocument('PDF-bytes');
-
-        $response = $factory->createInlineResponse($document, 'preview.pdf');
-
-        self::assertSame('inline; filename=preview.pdf', $response->headers->get('Content-Disposition'));
-    }
 }
