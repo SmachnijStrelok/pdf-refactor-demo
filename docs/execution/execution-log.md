@@ -22,13 +22,14 @@ into 6a/6b/6c and commit 10 split into 10a/10b — see
 | 04 | Commit 04 | `1136476` | migration (first cut-over) + tests | yes | preserved (§ A–J all green; both legacy + new routes coexist) | adapted — use case takes `LeaseQuote` instead of after-snapshot's `(Lease, int $agreementId)` because synthetic baseline lacks a `LeaseAgreement` entity. Migration shape preserved. |
 | 05 | Commit 05 | `ca0b8f3` | migration (second cut-over) | yes | preserved (§ A–J all green; email seam intact, route URL unchanged, `generate(): string` preserved) | exact match — wrapper API stable, internals rewired, intentional debt #6 honoured |
 | 06a | Commit 06a | `5c7768e` | additive (Gotenberg client + remote engine + explicit alias) | yes | preserved (all behavioural; alias keeps WkhtmlToPdfEngine active) | exact match |
-| 06b | Commit 06b | `<HASH-06b>` | additive switch (ConfigurablePdfEngine + alias flip + PDF_ENGINE) | yes | preserved (default 'wkhtmltopdf' falls through match default; output byte-identical to 06a) | exact match |
+| 06b | Commit 06b | `365490d` | additive switch (ConfigurablePdfEngine + alias flip + PDF_ENGINE) | yes | preserved (default 'wkhtmltopdf' falls through match default; output byte-identical to 06a) | exact match |
+| 06c | Commit 06c | `<HASH-06c>` | runtime (api-gotenberg dev container) | yes | preserved (no code change; container unused unless caller flips env var) | exact match |
 
 ## Status
 
 - **Plan size**: 16 commits.
-- **Executed**: 7 / 16.
-- **Phase 3 (Gotenberg) in progress**: dispatch wired; dev container (06c) pending.
+- **Executed**: 8 / 16.
+- **Phase 3 (Gotenberg) complete**.
 - **Working code at every commit**: yes.
 
 ## Per-step note files

@@ -70,6 +70,17 @@ services:
     networks:
       - php
 
+  # Commit 06c — Gotenberg dev container. Used by RemotePdfEngine when
+  # PDF_ENGINE=gotenberg (off by default; kept off in every committed
+  # config). Reachable from api-php as http://api-gotenberg:3000.
+  api-gotenberg:
+    container_name: api-gotenberg
+    image: gotenberg/gotenberg:8
+    ports:
+      - "${DOCKER_GOTENBERG_PORT:-3000}:3000"
+    networks:
+      - php
+
 networks:
   db:
   php:
