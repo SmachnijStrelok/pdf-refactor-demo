@@ -23,13 +23,14 @@ into 6a/6b/6c and commit 10 split into 10a/10b — see
 | 05 | Commit 05 | `ca0b8f3` | migration (second cut-over) | yes | preserved (§ A–J all green; email seam intact, route URL unchanged, `generate(): string` preserved) | exact match — wrapper API stable, internals rewired, intentional debt #6 honoured |
 | 06a | Commit 06a | `5c7768e` | additive (Gotenberg client + remote engine + explicit alias) | yes | preserved (all behavioural; alias keeps WkhtmlToPdfEngine active) | exact match |
 | 06b | Commit 06b | `365490d` | additive switch (ConfigurablePdfEngine + alias flip + PDF_ENGINE) | yes | preserved (default 'wkhtmltopdf' falls through match default; output byte-identical to 06a) | exact match |
-| 06c | Commit 06c | `<HASH-06c>` | runtime (api-gotenberg dev container) | yes | preserved (no code change; container unused unless caller flips env var) | exact match |
+| 06c | Commit 06c | `16f8e00` | runtime (api-gotenberg dev container) | yes | preserved (no code change; container unused unless caller flips env var) | exact match |
+| 07 | Commit 07 | `<HASH-07>` | cleanup (8 deletions: 4 wrappers + 2 builders + god service + legacy controller) | yes | preserved (handover unchanged, email seam intact, certificate flow keeps using legacy PdfGenerator until commit 13) | divergence #1 — 5 legacy classes deferred to commit 13 |
 
 ## Status
 
 - **Plan size**: 16 commits.
-- **Executed**: 8 / 16.
-- **Phase 3 (Gotenberg) complete**.
+- **Executed**: 9 / 16.
+- **Phase 4 (deletion) complete**.
 - **Working code at every commit**: yes.
 
 ## Per-step note files
