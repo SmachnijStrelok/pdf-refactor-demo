@@ -1,12 +1,12 @@
 # FIDELITY NOTE
 # -------------
-# This file mirrors the BEFORE-state services.yaml excerpt at
-# docs/pdf-refactor-anonymized/source-snapshots/before/config/services-pdf-excerpt.yaml.
-# The PDF-related parameters and services are wired inline in the
-# central file — smell #10 from analysis/legacy-smells.md ("PDF wiring
-# is inline in the central services.yaml"). Do not extract them into
-# `src/Component/PdfGenerator/config/services.yaml`; that would defeat
-# the case study.
+# Synthetic project services.yaml after the 16-commit refactor. The
+# new App\Component\Document subsystem is wired inline here alongside
+# every other shared component — preserving smell #10 (legacy "PDF
+# wiring inline in the central services.yaml" carries over to the new
+# wiring; see intentional debt #9). Module-level providers are also
+# pinned here because they need explicit args (kernel root + asset
+# base path).
 
 parameters:
     file.storage_path: '%env(FILE_STORAGE_PATH)%'
@@ -61,14 +61,10 @@ services:
             $kernelRootDir: '%kernel.project_dir%'
             $pdfAssetBasePath: '%pdf.asset_base_path%'
 
-    App\Component\PdfGenerator\PdfGenerator:
-        arguments:
-            $binary: '%pdf.binary%'
-            $enableXvfb: '%pdf.enable_xvfb%'
-
-    App\Component\PdfGenerator\TwigRenderService:
+    App\Module\DriverAcademy\Document\Template\DriverCertificateTemplateProvider:
         arguments:
             $kernelRootDir: '%kernel.project_dir%'
+            $pdfAssetBasePath: '%pdf.asset_base_path%'
 
     # New rendering pipeline (commits 1–3). The wkhtmltopdf adapter
     # mirrors the legacy invocation byte-for-byte; reuses the same

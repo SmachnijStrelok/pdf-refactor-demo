@@ -2,12 +2,14 @@
 
 namespace App\Module\DriverAcademy\Service\Admin;
 
+use App\Component\Document\Contract\DocumentRendererInterface;
+use App\Component\Document\Dto\RenderDocumentRequest;
+use App\Component\Document\Service\DocumentResponseFactory;
 use App\Component\PdfGenerator\Object\DriverCertificate\DriverCertificateObject;
-use App\Component\PdfGenerator\Pdf\DriverCertificateTemplate;
-use App\Component\PdfGenerator\PdfGenerator;
 use App\Entity\DriverAcademy\AcademyLearningPath;
 use App\Entity\DriverAcademy\DriverCertificate;
 use App\Entity\User;
+use App\Module\DriverAcademy\Document\Template\DriverCertificateTemplateProvider;
 use App\Module\DriverAcademy\Repository\DriverCertificateRepository;
 use DateTimeImmutable;
 use Doctrine\ORM\EntityManagerInterface;
@@ -18,7 +20,9 @@ readonly class DriverCertificateService
 {
     public function __construct(
         private EntityManagerInterface $em,
-        private PdfGenerator $pdfGenerator,
+        private DocumentRendererInterface $documentRenderer,
+        private DocumentResponseFactory $responseFactory,
+        private DriverCertificateTemplateProvider $templateProvider,
         private DriverCertificateRepository $certificateRepository,
     ) {
     }
@@ -57,21 +61,22 @@ readonly class DriverCertificateService
 
     public function downloadCertificate(DriverCertificate $certificate): Response
     {
+        // Intentional debt #2: no Payload DTO. The legacy DriverCertificateObject
+        // is passed straight into templateVariables['object'].
         $object = new DriverCertificateObject($certificate);
-        $template = new DriverCertificateTemplate($object);
 
-        $pdfContent = $this->pdfGenerator->generate($template);
-
-        return new Response(
-            content: $pdfContent,
-            status: Response::HTTP_OK,
-            headers: [
-                'Content-Type' => 'application/pdf',
-                'Content-Disposition' => sprintf(
-                    'attachment; filename=certificate-%s.pdf',
-                    $certificate->getCertificateNumber()
-                ),
+        $document = $this->documentRenderer->render(new RenderDocumentRequest(
+            template: $this->templateProvider->getTemplate(),
+            templateVariables: [
+                'object' => $object,
+                'assetBasePath' => $this->templateProvider->getAssetBasePath(),
             ],
+            pageLayout: $this->templateProvider->getPageLayout(),
+        ));
+
+        return $this->responseFactory->createDownloadResponse(
+            $document,
+            sprintf('certificate-%s.pdf', $certificate->getCertificateNumber()),
         );
     }
 }
