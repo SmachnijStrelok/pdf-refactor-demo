@@ -20,14 +20,14 @@ into 6a/6b/6c and commit 10 split into 10a/10b — see
 | 02 | Commit 02 | `15fb977` | additive (TwigHtmlRenderer) | yes | preserved (§ A–J all green) | exact match + small refinement to `DocumentRenderException::fromTwigError` signature (architecture-pass stub → first call site) |
 | 03 | Commit 03 | `ab6b058` | additive (WkhtmlToPdfEngine + services.yaml wiring) | yes | preserved (§ A–J all green) | exact match — byte-identical wkhtmltopdf invocation when callers use `PageLayout::default()` |
 | 04 | Commit 04 | `1136476` | migration (first cut-over) + tests | yes | preserved (§ A–J all green; both legacy + new routes coexist) | adapted — use case takes `LeaseQuote` instead of after-snapshot's `(Lease, int $agreementId)` because synthetic baseline lacks a `LeaseAgreement` entity. Migration shape preserved. |
-| 05 | Commit 05 | `<HASH-05>` | migration (second cut-over) | yes | preserved (§ A–J all green; email seam intact, route URL unchanged, `generate(): string` preserved) | exact match — wrapper API stable, internals rewired, intentional debt #6 honoured |
+| 05 | Commit 05 | `ca0b8f3` | migration (second cut-over) | yes | preserved (§ A–J all green; email seam intact, route URL unchanged, `generate(): string` preserved) | exact match — wrapper API stable, internals rewired, intentional debt #6 honoured |
+| 06a | Commit 06a | `<HASH-06a>` | additive (Gotenberg client + remote engine + explicit alias) | yes | preserved (all behavioural; alias keeps WkhtmlToPdfEngine active) | exact match |
 
 ## Status
 
 - **Plan size**: 16 commits.
-- **Executed**: 5 / 16.
-- **Phase 1 (additive prep) complete**.
-- **Phase 2 (migrations)**: 2 of 3 callers on the new pipeline; certificate migration deferred to commit 13 per plan.
+- **Executed**: 6 / 16.
+- **Phase 3 (Gotenberg) in progress**: client + adapter landed; dispatch (06b) and dev container (06c) pending.
 - **Working code at every commit**: yes.
 
 ## Per-step note files

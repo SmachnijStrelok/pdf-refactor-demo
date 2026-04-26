@@ -12,6 +12,11 @@ parameters:
     file.storage_path: '%env(FILE_STORAGE_PATH)%'
     pdf.binary: '%env(PDF_BINARY)%'
     pdf.enable_xvfb: '%env(bool:PDF_ENABLE_XVFB)%'
+    gotenberg.base_url: '%env(GOTENBERG_BASE_URL)%'
+
+    # Default for Symfony's container — keeps the project bootable
+    # even when GOTENBERG_BASE_URL is not exported in the dev shell.
+    env(GOTENBERG_BASE_URL): 'http://api-gotenberg:3000'
 
 services:
     _defaults:
@@ -66,3 +71,15 @@ services:
         arguments:
             $binary: '%pdf.binary%'
             $enableXvfb: '%pdf.enable_xvfb%'
+
+    # Commit 06a — Gotenberg HTTP client. The remote engine adapter
+    # (RemotePdfEngine) autowires from this. With two PdfEngineInterface
+    # implementers, autowiring would be ambiguous unless the alias is
+    # explicit — pin it to WkhtmlToPdfEngine until 06b introduces
+    # ConfigurablePdfEngine.
+    App\Component\Document\Pdf\GotenbergClient:
+        arguments:
+            $gotenbergBaseUrl: '%gotenberg.base_url%'
+
+    App\Component\Document\Contract\PdfEngineInterface:
+        alias: App\Component\Document\Pdf\WkhtmlToPdfEngine
