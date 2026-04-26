@@ -46,6 +46,10 @@ services:
         arguments:
             $kernelRootDir: '%kernel.project_dir%'
 
+    App\Module\LeaseHandover\Service\Document\DeliveryHandoverTemplateProvider:
+        arguments:
+            $kernelRootDir: '%kernel.project_dir%'
+
     App\Component\PdfGenerator\PdfGenerator:
         arguments:
             $binary: '%pdf.binary%'
