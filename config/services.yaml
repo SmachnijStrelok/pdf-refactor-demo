@@ -1,0 +1,48 @@
+# FIDELITY NOTE
+# -------------
+# This file mirrors the BEFORE-state services.yaml excerpt at
+# docs/pdf-refactor-anonymized/source-snapshots/before/config/services-pdf-excerpt.yaml.
+# The PDF-related parameters and services are wired inline in the
+# central file — smell #10 from analysis/legacy-smells.md ("PDF wiring
+# is inline in the central services.yaml"). Do not extract them into
+# `src/Component/PdfGenerator/config/services.yaml`; that would defeat
+# the case study.
+
+parameters:
+    file.storage_path: '%env(FILE_STORAGE_PATH)%'
+    pdf.binary: '%env(PDF_BINARY)%'
+    pdf.enable_xvfb: '%env(bool:PDF_ENABLE_XVFB)%'
+
+services:
+    _defaults:
+        autowire: true
+        autoconfigure: true
+        public: false
+
+    App\:
+        resource: '../src/'
+        exclude:
+            - '../src/DependencyInjection/'
+            - '../src/Entity/'
+            - '../src/Kernel.php'
+
+    App\Controller\:
+        resource: '../src/Controller/'
+        tags: ['controller.service_arguments']
+
+    App\Module\LeaseHandover\Controller\:
+        resource: '../src/Module/LeaseHandover/Controller/'
+        tags: ['controller.service_arguments']
+
+    App\Module\DriverAcademy\Controller\:
+        resource: '../src/Module/DriverAcademy/Controller/'
+        tags: ['controller.service_arguments']
+
+    App\Component\PdfGenerator\PdfGenerator:
+        arguments:
+            $binary: '%pdf.binary%'
+            $enableXvfb: '%pdf.enable_xvfb%'
+
+    App\Component\PdfGenerator\TwigRenderService:
+        arguments:
+            $kernelRootDir: '%kernel.project_dir%'

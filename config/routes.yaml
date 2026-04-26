@@ -1,0 +1,17 @@
+controllers:
+    resource:
+        path: ../src/Controller/
+        namespace: App\Controller
+    type: attribute
+
+lease_handover_controllers:
+    resource:
+        path: ../src/Module/LeaseHandover/Controller/
+        namespace: App\Module\LeaseHandover\Controller
+    type: attribute
+
+driver_academy_controllers:
+    resource:
+        path: ../src/Module/DriverAcademy/Controller/
+        namespace: App\Module\DriverAcademy\Controller
+    type: attribute

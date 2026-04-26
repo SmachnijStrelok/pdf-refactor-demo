@@ -1,0 +1,76 @@
+# FIDELITY NOTE
+# -------------
+# Mirrors the BEFORE-state docker-compose at
+# docs/pdf-refactor-anonymized/source-snapshots/before/docker/docker-compose.yml.
+# Smell preserved: there is NO PDF service container alongside
+# api-php / api-nginx / api-mysql / api-redis / api-mail. The PHP
+# container is expected to ship wkhtmltopdf and xvfb itself (see
+# infra/docker/php/Dockerfile). This is smell #9 from
+# analysis/legacy-smells.md.
+
+services:
+  api-php:
+    container_name: api-php
+    build:
+      context: ../..
+      dockerfile: ./infra/docker/php/Dockerfile
+      target: dev
+    volumes:
+      - ../..:/app:cached
+    networks:
+      - php
+      - db
+      - fleetbase
+
+  api-nginx:
+    container_name: api-nginx
+    build:
+      context: ../..
+      dockerfile: ./infra/docker/nginx/Dockerfile
+      target: dev
+    ports:
+      - "${DOCKER_API_PORT:-8001}:80"
+    depends_on:
+      - api-php
+    volumes:
+      - ../..:/app:cached
+    networks:
+      - php
+      - fleetbase
+
+  api-mysql:
+    container_name: api-mysql
+    image: public.ecr.aws/docker/library/mysql:8.1
+    command: --default-authentication-plugin=mysql_native_password
+    ports:
+      - "${DOCKER_MYSQL_PORT:-33067}:3306"
+    environment:
+      MYSQL_ALLOW_EMPTY_PASSWORD: "yes"
+    volumes:
+      - ./mysql:/var/lib/mysql:cached
+    networks:
+      - db
+      - php
+
+  api-redis:
+    container_name: api-redis
+    image: public.ecr.aws/docker/library/redis:alpine
+    command: redis-server
+    ports:
+      - "${DOCKER_REDIS_PORT:-63798}:6379"
+    networks:
+      - db
+
+  api-mail:
+    container_name: api-mail
+    image: "mailhog/mailhog:latest"
+    ports:
+      - "${FORWARD_MAILHOG_PORT:-1025}:1025"
+      - "${FORWARD_MAILHOG_DASHBOARD_PORT:-8025}:8025"
+    networks:
+      - php
+
+networks:
+  db:
+  php:
+  fleetbase:

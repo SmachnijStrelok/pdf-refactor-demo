@@ -1,0 +1,8 @@
+<h1>Pickup details — {{ object.driverFullName ?? 'Driver' }}</h1>
+<p class="label">Lease number</p>
+<p class="value">{{ object.leaseNumber }}</p>
+{% if object.vehicleHeroImage %}
+    <img src="{{ object.vehicleHeroImage }}" alt="vehicle"/>
+{% endif %}
+<p class="label">Vehicle</p>
+<p class="value">{{ object.vehicleFullTitle }}</p>

@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+{# @var report \App\Component\PdfGenerator\Object\LeaseAgreement\LeaseAgreementObject #}
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Fleetbase Lease Agreement - Client</title>
+    <link href='https://fonts.googleapis.com/css?family=Lato' rel='stylesheet' type='text/css'>
+    <style>
+        body {
+            margin: 0;
+        }
+        .document-header {
+            color: #13295b;
+            font-family: Lato, serif;
+            margin-bottom: 20px;
+        }
+        .first-page {
+        }
+        .logo {
+            width: 108px;
+            height: 108px;
+            display: block;
+            margin: 0 auto;
+            margin-bottom: 25px;
+        }
+        .document-title {
+            font-size: large;
+            text-align: center;
+            font-weight: bold;
+            margin-top: 7.5px;
+            margin-bottom: 7.5px;
+        }
+        .date-of-generation-container {
+            width: 100%;
+            text-align: center;
+        }
+        .date-of-generation {
+            position: relative;
+        }
+        /* … remaining ~600 lines of CSS preserved in shape but truncated for brevity … */
+        body, td, th { font-family: Lato, serif; font-size: 11pt; color: #1a1a1a; }
+        .meta-row { display: flex; justify-content: space-between; padding: 4px 0; border-bottom: 1px solid #ddd; }
+        .clause { margin-top: 16px; }
+        .clause-title { font-weight: bold; }
+        .quote-block { background: #f6f7fb; padding: 8px 12px; margin-top: 12px; }
+    </style>
+</head>
+<body>
+<div class="first-page">
+    <div class="document-header">
+        <img class="logo" src="https://cdn.fleetbase.io/images/fleetbase-logo.png" alt="fleetbase logo"/>
+        <div class="document-title">LEASE AGREEMENT</div>
+        <div class="date-of-generation-container">
+            <span class="date-of-generation">{{ report.dateOfGeneration }}</span>
+        </div>
+    </div>
+
+    <div class="meta-row"><span>Client company</span><span>{{ report.clientCompanyName }}</span></div>
+    <div class="meta-row"><span>Client reference</span><span>{{ report.clientReference }}</span></div>
+    <div class="meta-row"><span>Lease number</span><span>{{ report.leaseNumber }}</span></div>
+    <div class="meta-row"><span>Driver</span><span>{{ report.driverName }}</span></div>
+    {% if report.additionalDrivers %}
+        <div class="meta-row"><span>Additional drivers</span><span>{{ report.additionalDrivers }}</span></div>
+    {% endif %}
+    <div class="meta-row"><span>Vehicle</span><span>{{ report.vehicleName }}</span></div>
+    <div class="meta-row"><span>Delivery address</span><span>{{ report.deliveryAddress }}</span></div>
+    {% if report.includeVendor and report.vendorContactName %}
+        <div class="meta-row"><span>Vendor contact</span><span>{{ report.vendorContactName }}</span></div>
+    {% endif %}
+    <div class="meta-row"><span>Seats</span><span>{{ report.seatCount }}</span></div>
+    <div class="meta-row"><span>Occupants</span><span>{{ report.numberOfOccupants }}</span></div>
+
+    {% if not report.hidePrice %}
+        {% for quote in report.quotes %}
+            <div class="quote-block">
+                <strong>Quote {{ quote.number }}</strong> — {{ quote.clientName }}
+                ({{ quote.numberOfDrivers }} driver(s), {{ quote.numberOfPassengers }} passenger(s))
+            </div>
+        {% endfor %}
+    {% endif %}
+
+    {% if report.driverExperience %}
+        <div class="clause">
+            <div class="clause-title">Driver experience</div>
+            <div>{{ report.driverExperience }}</div>
+        </div>
+    {% endif %}
+    {% if report.pickupAndKeysHandover %}
+        <div class="clause">
+            <div class="clause-title">Pickup &amp; keys handover</div>
+            <div>{{ report.pickupAndKeysHandover }}</div>
+        </div>
+    {% endif %}
+    {% if report.damagesToTheVehicle %}
+        <div class="clause">
+            <div class="clause-title">Damages</div>
+            <div>{{ report.damagesToTheVehicle }}</div>
+        </div>
+    {% endif %}
+
+    {% if report.otherProvisions %}
+        <div class="clause">
+            <div class="clause-title">Other provisions</div>
+            <ol>
+            {% for line in report.otherProvisions %}
+                <li>{{ line }}</li>
+            {% endfor %}
+            </ol>
+        </div>
+    {% endif %}
+
+    {% if report.usageRulesAndRegulations %}
+        <div class="clause">
+            <div class="clause-title">Usage rules and regulations</div>
+            <ol>
+            {% for line in report.usageRulesAndRegulations %}
+                <li>{{ line }}</li>
+            {% endfor %}
+            </ol>
+        </div>
+    {% endif %}
+
+    {% if report.cancellationPolicy %}
+        <div class="clause">
+            <div class="clause-title">Cancellation policy</div>
+            <div>
+                {{ report.cancellationPolicy }}
+                {% if report.customCancellationPolicy %}<br>{{ report.customCancellationPolicy }}{% endif %}
+            </div>
+        </div>
+    {% endif %}
+
+    {% if report.includeETN1 or report.includeETN2 %}
+        <div class="clause">
+            <div class="clause-title">Early termination</div>
+            <div>
+                {{ report.ETN }}
+                {% if report.customETNPolicy %}<br>{{ report.customETNPolicy }}{% endif %}
+            </div>
+        </div>
+    {% endif %}
+
+    {% if report.signOnBehalf and report.representativeName %}
+        <div class="clause">
+            <div class="clause-title">Signed on behalf</div>
+            <div>{{ report.representativeName }}</div>
+        </div>
+    {% endif %}
+
+    {# … remaining ~400 lines of report layout preserved in shape but truncated for brevity … #}
+</div>
+</body>
+</html>
+{# FIDELITY NOTE
+   - Two external runtime dependencies preserved in shape:
+       * fonts.googleapis.com (loaded at PDF-build time — same external-CDN smell)
+       * cdn.fleetbase.io/images/fleetbase-logo.png (image fetched over the
+         public internet at PDF-build time)
+   - The bulk of the template body (CSS + several sections) is omitted for
+     brevity. The shape (external font, external logo, generated-date
+     header, nested .first-page / .document-header divs) is preserved.
+#}

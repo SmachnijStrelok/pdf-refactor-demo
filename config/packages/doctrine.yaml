@@ -1,0 +1,21 @@
+doctrine:
+    dbal:
+        # Default to a local SQLite file so the synthetic project can
+        # boot without MySQL. The legacy production runtime used MySQL
+        # (see infra/docker/docker-compose.yml — service `api-mysql`),
+        # but the BEFORE-state PDF flow does not depend on the DB
+        # vendor; it only depends on Doctrine entity-graph traversal.
+        url: 'sqlite:///%kernel.project_dir%/var/data.db'
+    orm:
+        auto_generate_proxy_classes: true
+        enable_lazy_ghost_objects: true
+        report_fields_where_declared: true
+        validate_xml_mapping: true
+        naming_strategy: doctrine.orm.naming_strategy.underscore_number_aware
+        auto_mapping: true
+        mappings:
+            App:
+                is_bundle: false
+                dir: '%kernel.project_dir%/src/Entity'
+                prefix: 'App\Entity'
+                alias: App

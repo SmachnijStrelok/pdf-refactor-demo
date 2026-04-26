@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Fleetbase Delivery Handover</title>
+    <style>
+        :root {
+            --primary-color: #13295b;
+            --grey-color: #D6DBE5;
+        }
+
+        @font-face {
+            font-family: 'Inter';
+            src: url(file:///app/src/Resources/fonts/inter/inter.woff2) format("woff2")
+        }
+
+        @font-face {
+            font-family: 'Roboto Flex';
+            font-weight: lighter;
+            src: url(file:///app/src/Resources/fonts/roboto-flex/roboto-flex-light.woff2) format("woff2");
+        }
+
+        @font-face {
+            font-family: 'Roboto Flex';
+            src: url(file:///app/src/Resources/fonts/roboto-flex/roboto-flex-medium.woff2) format("woff2");
+        }
+
+        @font-face {
+            font-family: 'Roboto Flex';
+            font-weight: bold;
+            src: url(file:///app/src/Resources/fonts/roboto-flex/roboto-flex-bold.woff2) format("woff2")
+        }
+
+        body {
+            margin: 0;
+            font-family: 'Roboto Flex', sans-serif;
+        }
+        /* … remaining ~400 lines of CSS preserved in shape but truncated for brevity … */
+        .page { padding: 0 }
+        h1, h2, h3 { font-family: 'Inter', sans-serif; color: var(--primary-color); }
+        .label { color: #666; font-size: 9pt; text-transform: uppercase; letter-spacing: 0.04em; }
+        .value { font-weight: bold; }
+        .row { display: flex; gap: 16px; padding: 8px 0; border-bottom: 1px solid var(--grey-color); }
+    </style>
+</head>
+<body>
+<div class="page">
+    {% block content %}{% endblock %}
+</div>
+</body>
+</html>
+{# FIDELITY NOTE
+   - Smell preserved: every @font-face uses `file:///app/src/Resources/...`.
+     This only resolves because wkhtmltopdf is started with
+     `enable-local-file-access` from PHP-FPM running at /app.
+   - Font names changed from proprietary brand fonts to free Google Fonts
+     (Inter, Roboto Flex) shipped locally as woff2. The "we ship .woff2
+     ourselves rather than load from a CDN" smell is unchanged.
+#}

@@ -1,0 +1,7 @@
+<h2>Key collection</h2>
+{% if object.keyCollectionAtDifferentLocation %}
+    <p>Keys are collected at a different location than the delivery address.</p>
+{% endif %}
+{% if object.keyHandoverInstructions %}
+    <p>{{ object.keyHandoverInstructions }}</p>
+{% endif %}

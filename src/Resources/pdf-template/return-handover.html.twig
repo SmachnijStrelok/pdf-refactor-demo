@@ -1,0 +1,13 @@
+{% extends 'base-delivery-handover.html.twig' %}
+
+{# @var object \App\Component\PdfGenerator\Object\DeliveryHandover\DeliveryHandoverObject #}
+
+{% block content %}
+
+    {% include 'delivery-handover/header-dropoff.html.twig' %}
+
+    {% include 'delivery-handover/location.html.twig' %}
+
+    {% include 'delivery-handover/dropoff.html.twig' %}
+
+{% endblock %}

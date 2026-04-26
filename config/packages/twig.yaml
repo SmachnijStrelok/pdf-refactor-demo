@@ -1,0 +1,8 @@
+twig:
+    # The Symfony Twig env points at `templates/` for the convention-base
+    # path; `src/Resources/pdf-template/` is loaded by the legacy
+    # `App\Component\PdfGenerator\TwigRenderService`, NOT by the central
+    # Twig environment — see smell #1 in docs/preserved-smells.md.
+    default_path: '%kernel.project_dir%/templates'
+    paths:
+        '%kernel.project_dir%/src/Resources/pdf-template': pdf

@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+{# @var object \App\Component\PdfGenerator\Object\DriverCertificate\DriverCertificateObject #}
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Fleetbase Driver Academy — Certificate</title>
+    <link href='https://fonts.googleapis.com/css?family=Caveat' rel='stylesheet' type='text/css'>
+    <style>
+        body { font-family: Lato, serif; color: #1a1a1a; margin: 0; }
+        .frame { border: 4px double #13295b; padding: 32pt; margin: 24pt; text-align: center; }
+        .title { font-family: Caveat, cursive; font-size: 32pt; color: #13295b; margin-bottom: 16pt; }
+        .subtitle { font-size: 14pt; }
+        .name { font-family: Caveat, cursive; font-size: 26pt; color: #13295b; margin: 16pt 0; }
+        .meta { color: #555; font-size: 11pt; margin-top: 24pt; }
+        .number { letter-spacing: 0.08em; }
+    </style>
+</head>
+<body>
+    <div class="frame">
+        <div class="title">Driver Academy Certificate</div>
+        <div class="subtitle">This is to certify that</div>
+        <div class="name">{{ object.userFullName }}</div>
+        <div class="subtitle">has successfully completed</div>
+        <div class="name">{{ object.learningPathTitle }}</div>
+        <div class="meta">Issued on {{ object.issuedAt }}{% if object.expiresAt %} · Valid until {{ object.expiresAt }}{% endif %}</div>
+        <div class="meta number">Certificate {{ object.certificateNumber }}</div>
+    </div>
+</body>
+</html>

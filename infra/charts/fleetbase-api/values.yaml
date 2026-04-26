@@ -1,0 +1,34 @@
+# FIDELITY NOTE
+# -------------
+# Synthetic single-environment helm-values excerpt. The BEFORE-state
+# anonymized snapshot at
+# docs/pdf-refactor-anonymized/source-snapshots/before/config/helm-values.excerpt.yaml
+# preserves a multi-environment shape (preview / staging / prod / demo)
+# which `glossary/do-not-publish-verbatim.md` item 2 explicitly flags as
+# identifying about the deployment topology. The synthetic baseline
+# replaces that with this minimal single-env example.
+#
+# What is preserved literally:
+#   - PDF_BINARY: /usr/bin/wkhtmltopdf  (smell #11 — helm hard-codes
+#     wkhtmltopdf as the only choice)
+#   - PDF_ENABLE_XVFB: true
+#   - efs_location entry hinting at a shared filesystem
+#   - the absence of any PDF_ENGINE / GOTENBERG_BASE_URL /
+#     PDF_ASSET_BASE_PATH variable
+#
+# Switching to a different rendering engine in this deployed environment
+# requires a chart change AND a code change AND a CI/CD change, all
+# coupled together. That coupling is the smell.
+
+env:
+  php:
+    APP_ENV: staging
+    # ... many unrelated env vars omitted ...
+    FILE_STORAGE_PATH: files
+    PDF_BINARY: /usr/bin/wkhtmltopdf
+    PDF_ENABLE_XVFB: true
+    # ... many unrelated env vars omitted ...
+
+# ... rolloutStrategy / dependencies / monitoring blocks omitted ...
+efs: false
+efs_location: efs-fleetbase-pdf.dev.fleetbase.io
