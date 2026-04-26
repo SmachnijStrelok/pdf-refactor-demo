@@ -13,24 +13,24 @@
 
         @font-face {
             font-family: 'Inter';
-            src: url(file:///app/src/Resources/fonts/inter/inter.woff2) format("woff2")
+            src: url({{ assetBasePath }}/fonts/inter/inter.woff2) format("woff2")
         }
 
         @font-face {
             font-family: 'Roboto Flex';
             font-weight: lighter;
-            src: url(file:///app/src/Resources/fonts/roboto-flex/roboto-flex-light.woff2) format("woff2");
+            src: url({{ assetBasePath }}/fonts/roboto-flex/roboto-flex-light.woff2) format("woff2");
         }
 
         @font-face {
             font-family: 'Roboto Flex';
-            src: url(file:///app/src/Resources/fonts/roboto-flex/roboto-flex-medium.woff2) format("woff2");
+            src: url({{ assetBasePath }}/fonts/roboto-flex/roboto-flex-medium.woff2) format("woff2");
         }
 
         @font-face {
             font-family: 'Roboto Flex';
             font-weight: bold;
-            src: url(file:///app/src/Resources/fonts/roboto-flex/roboto-flex-bold.woff2) format("woff2")
+            src: url({{ assetBasePath }}/fonts/roboto-flex/roboto-flex-bold.woff2) format("woff2")
         }
 
         body {
@@ -52,10 +52,10 @@
 </body>
 </html>
 {# FIDELITY NOTE
-   - Smell preserved: every @font-face uses `file:///app/src/Resources/...`.
-     This only resolves because wkhtmltopdf is started with
-     `enable-local-file-access` from PHP-FPM running at /app.
-   - Font names changed from proprietary brand fonts to free Google Fonts
-     (Inter, Roboto Flex) shipped locally as woff2. The "we ship .woff2
-     ourselves rather than load from a CDN" smell is unchanged.
+   - Commit 10b replaced the four `file:///app/src/Resources/...` URLs
+     with `{{ assetBasePath }}/...`. With the default
+     PDF_ASSET_BASE_PATH=file:///app/src/Resources, wkhtmltopdf
+     rendering is byte-identical-equivalent to the legacy.
+   - Font names use free Google Fonts (Inter, Roboto Flex) shipped
+     locally as woff2 under src/Resources/fonts/.
 #}

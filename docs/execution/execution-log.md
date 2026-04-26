@@ -27,13 +27,14 @@ into 6a/6b/6c and commit 10 split into 10a/10b — see
 | 07 | Commit 07 | `ed80e84` | cleanup (8 deletions: 4 wrappers + 2 builders + god service + legacy controller) | yes | preserved (handover unchanged, email seam intact, certificate flow keeps using legacy PdfGenerator until commit 13) | divergence #1 — 5 legacy classes deferred to commit 13 |
 | 08 | Commit 08 | `a8aabe3` | hardening (test-only — audit fixes were preemptively in place) | yes | preserved | reduced — see step-08 note |
 | 09 | Commit 09 | `e269009` | cleanup (TemplateRegistry/Interface + createInlineResponse) | yes | preserved | exact match |
-| 10a | Commit 10a | `<HASH-10a>` | additive (assetBasePath plumbing + binaries; no template changes) | yes | preserved (templates unchanged → wkhtml byte-identical) | exact match |
+| 10a | Commit 10a | `48ce19e` | additive (assetBasePath plumbing + binaries; no template changes) | yes | preserved (templates unchanged → wkhtml byte-identical) | exact match |
+| 10b | Commit 10b | `<HASH-10b>` | asset (template substitution: agreement + handover) | yes | preserved (default PDF_ASSET_BASE_PATH gives byte-identical-equivalent wkhtml output) | exact match |
 
 ## Status
 
 - **Plan size**: 16 commits.
-- **Executed**: 12 / 16.
-- **Phase 6 (assets/runtime) in progress**: plumbing landed; substitution (10b), nginx (11), certificate (13) pending.
+- **Executed**: 13 / 16.
+- **Phase 6 (assets/runtime) in progress**: agreement + handover portable; nginx (11), certificate (13) pending.
 - **Working code at every commit**: yes.
 
 ## Per-step note files

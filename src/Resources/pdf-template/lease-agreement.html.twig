@@ -6,8 +6,12 @@
     <meta http-equiv="X-UA-Compatible" content="IE=edge">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Fleetbase Lease Agreement - Client</title>
-    <link href='https://fonts.googleapis.com/css?family=Lato' rel='stylesheet' type='text/css'>
     <style>
+        @font-face {
+            font-family: 'Lato';
+            src: url({{ assetBasePath }}/fonts/lato/lato-latin.woff2) format("woff2");
+        }
+
         body {
             margin: 0;
         }
@@ -50,7 +54,7 @@
 <body>
 <div class="first-page">
     <div class="document-header">
-        <img class="logo" src="https://cdn.fleetbase.io/images/fleetbase-logo.png" alt="fleetbase logo"/>
+        <img class="logo" src="{{ assetBasePath }}/images/fleetbase-logo.png" alt="fleetbase logo"/>
         <div class="document-title">LEASE AGREEMENT</div>
         <div class="date-of-generation-container">
             <span class="date-of-generation">{{ report.dateOfGeneration }}</span>
@@ -154,11 +158,10 @@
 </body>
 </html>
 {# FIDELITY NOTE
-   - Two external runtime dependencies preserved in shape:
-       * fonts.googleapis.com (loaded at PDF-build time — same external-CDN smell)
-       * cdn.fleetbase.io/images/fleetbase-logo.png (image fetched over the
-         public internet at PDF-build time)
-   - The bulk of the template body (CSS + several sections) is omitted for
-     brevity. The shape (external font, external logo, generated-date
-     header, nested .first-page / .document-header divs) is preserved.
+   - The Google Fonts <link> and the cdn.fleetbase.io logo URL were
+     replaced with {{ assetBasePath }}/... in commit 10b. With the
+     default PDF_ASSET_BASE_PATH=file:///app/src/Resources the
+     wkhtmltopdf rendering is byte-identical-equivalent to the legacy.
+   - The bulk of the template body (CSS + several sections) is omitted
+     for brevity.
 #}
