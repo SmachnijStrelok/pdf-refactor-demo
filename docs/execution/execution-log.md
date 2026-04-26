@@ -28,13 +28,14 @@ into 6a/6b/6c and commit 10 split into 10a/10b — see
 | 08 | Commit 08 | `a8aabe3` | hardening (test-only — audit fixes were preemptively in place) | yes | preserved | reduced — see step-08 note |
 | 09 | Commit 09 | `e269009` | cleanup (TemplateRegistry/Interface + createInlineResponse) | yes | preserved | exact match |
 | 10a | Commit 10a | `48ce19e` | additive (assetBasePath plumbing + binaries; no template changes) | yes | preserved (templates unchanged → wkhtml byte-identical) | exact match |
-| 10b | Commit 10b | `<HASH-10b>` | asset (template substitution: agreement + handover) | yes | preserved (default PDF_ASSET_BASE_PATH gives byte-identical-equivalent wkhtml output) | exact match |
+| 10b | Commit 10b | `ce97bd0` | asset (template substitution: agreement + handover) | yes | preserved (default PDF_ASSET_BASE_PATH gives byte-identical-equivalent wkhtml output) | exact match |
+| 11 | Commit 11 | `<HASH-11>` | runtime (nginx /_pdf-assets/ + .env.dist gotenberg flip hint) | yes | preserved (default rendering unchanged) | exact match |
 
 ## Status
 
 - **Plan size**: 16 commits.
-- **Executed**: 13 / 16.
-- **Phase 6 (assets/runtime) in progress**: agreement + handover portable; nginx (11), certificate (13) pending.
+- **Executed**: 14 / 16.
+- **Phase 6 (assets/runtime) in progress**: docs (12) and certificate (13) pending.
 - **Working code at every commit**: yes.
 
 ## Per-step note files
