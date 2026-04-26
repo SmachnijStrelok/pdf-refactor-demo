@@ -38,6 +38,14 @@ services:
         resource: '../src/Module/DriverAcademy/Controller/'
         tags: ['controller.service_arguments']
 
+    App\Module\LeaseAgreement\Infrastructure\Http\Admin\Controller\:
+        resource: '../src/Module/LeaseAgreement/Infrastructure/Http/Admin/Controller/'
+        tags: ['controller.service_arguments']
+
+    App\Module\LeaseAgreement\Document\Template\LeaseAgreementTemplateProvider:
+        arguments:
+            $kernelRootDir: '%kernel.project_dir%'
+
     App\Component\PdfGenerator\PdfGenerator:
         arguments:
             $binary: '%pdf.binary%'

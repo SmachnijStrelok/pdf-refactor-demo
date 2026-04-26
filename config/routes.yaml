@@ -15,3 +15,9 @@ driver_academy_controllers:
         path: ../src/Module/DriverAcademy/Controller/
         namespace: App\Module\DriverAcademy\Controller
     type: attribute
+
+lease_agreement_admin_controllers:
+    resource:
+        path: ../src/Module/LeaseAgreement/Infrastructure/Http/Admin/Controller/
+        namespace: App\Module\LeaseAgreement\Infrastructure\Http\Admin\Controller
+    type: attribute

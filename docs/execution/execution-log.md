@@ -18,15 +18,15 @@ into 6a/6b/6c and commit 10 split into 10a/10b — see
 | (none) | (plan refine) | `87ec559` | plan | yes | n/a (Phase A of Step 1.5) | n/a |
 | 01 | Commit 01 | `2b43e93` | additive (contracts/DTOs/orchestrator) | yes | preserved (§ A–J all green) | exact match (with `TemplateRegistryInterface` location corrected to `Contract/` — see step-01 note) |
 | 02 | Commit 02 | `15fb977` | additive (TwigHtmlRenderer) | yes | preserved (§ A–J all green) | exact match + small refinement to `DocumentRenderException::fromTwigError` signature (architecture-pass stub → first call site) |
-| 03 | Commit 03 | `<HASH-03>` | additive (WkhtmlToPdfEngine + services.yaml wiring) | yes | preserved (§ A–J all green) | exact match — byte-identical wkhtmltopdf invocation when callers use `PageLayout::default()` |
-
-(rows appended below as Step 1.5 commits land)
+| 03 | Commit 03 | `ab6b058` | additive (WkhtmlToPdfEngine + services.yaml wiring) | yes | preserved (§ A–J all green) | exact match — byte-identical wkhtmltopdf invocation when callers use `PageLayout::default()` |
+| 04 | Commit 04 | `<HASH-04>` | migration (first cut-over) + tests | yes | preserved (§ A–J all green; both legacy + new routes coexist) | adapted — use case takes `LeaseQuote` instead of after-snapshot's `(Lease, int $agreementId)` because synthetic baseline lacks a `LeaseAgreement` entity. Migration shape preserved. |
 
 ## Status
 
 - **Plan size**: 16 commits.
-- **Executed**: 3 / 16.
-- **Phase 1 (additive prep) complete**: new pipeline is fully wirable end-to-end; no caller wired yet.
+- **Executed**: 4 / 16.
+- **Phase 1 (additive prep) complete**.
+- **Phase 2 (migrations) in progress**: 1 of 3 callers migrated (lease agreement on the new pipeline; handover and certificate still on legacy).
 - **Working code at every commit**: yes.
 
 ## Per-step note files
