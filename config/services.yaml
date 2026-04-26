@@ -14,11 +14,13 @@ parameters:
     pdf.enable_xvfb: '%env(bool:PDF_ENABLE_XVFB)%'
     gotenberg.base_url: '%env(GOTENBERG_BASE_URL)%'
     pdf.engine: '%env(PDF_ENGINE)%'
+    pdf.asset_base_path: '%env(PDF_ASSET_BASE_PATH)%'
 
     # Container defaults — keep every existing environment behaving
     # exactly as before until someone explicitly opts in via env.
     env(GOTENBERG_BASE_URL): 'http://api-gotenberg:3000'
     env(PDF_ENGINE): 'wkhtmltopdf'
+    env(PDF_ASSET_BASE_PATH): 'file:///app/src/Resources'
 
 services:
     _defaults:
@@ -52,10 +54,12 @@ services:
     App\Module\LeaseAgreement\Document\Template\LeaseAgreementTemplateProvider:
         arguments:
             $kernelRootDir: '%kernel.project_dir%'
+            $pdfAssetBasePath: '%pdf.asset_base_path%'
 
     App\Module\LeaseHandover\Service\Document\DeliveryHandoverTemplateProvider:
         arguments:
             $kernelRootDir: '%kernel.project_dir%'
+            $pdfAssetBasePath: '%pdf.asset_base_path%'
 
     App\Component\PdfGenerator\PdfGenerator:
         arguments:

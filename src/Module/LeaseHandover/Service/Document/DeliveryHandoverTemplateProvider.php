@@ -18,6 +18,7 @@ class DeliveryHandoverTemplateProvider
 
     public function __construct(
         private readonly string $kernelRootDir,
+        private readonly string $pdfAssetBasePath,
     ) {
     }
 
@@ -27,6 +28,11 @@ class DeliveryHandoverTemplateProvider
             templateName: self::TEMPLATES[$type->value],
             templateDirectory: sprintf('%s/src/Resources/pdf-template/', $this->kernelRootDir),
         );
+    }
+
+    public function getAssetBasePath(): string
+    {
+        return $this->pdfAssetBasePath;
     }
 
     public function getPageLayout(): PageLayout

@@ -26,13 +26,14 @@ into 6a/6b/6c and commit 10 split into 10a/10b — see
 | 06c | Commit 06c | `16f8e00` | runtime (api-gotenberg dev container) | yes | preserved (no code change; container unused unless caller flips env var) | exact match |
 | 07 | Commit 07 | `ed80e84` | cleanup (8 deletions: 4 wrappers + 2 builders + god service + legacy controller) | yes | preserved (handover unchanged, email seam intact, certificate flow keeps using legacy PdfGenerator until commit 13) | divergence #1 — 5 legacy classes deferred to commit 13 |
 | 08 | Commit 08 | `a8aabe3` | hardening (test-only — audit fixes were preemptively in place) | yes | preserved | reduced — see step-08 note |
-| 09 | Commit 09 | `<HASH-09>` | cleanup (TemplateRegistry/Interface + createInlineResponse) | yes | preserved | exact match |
+| 09 | Commit 09 | `e269009` | cleanup (TemplateRegistry/Interface + createInlineResponse) | yes | preserved | exact match |
+| 10a | Commit 10a | `<HASH-10a>` | additive (assetBasePath plumbing + binaries; no template changes) | yes | preserved (templates unchanged → wkhtml byte-identical) | exact match |
 
 ## Status
 
 - **Plan size**: 16 commits.
-- **Executed**: 11 / 16.
-- **Phase 5 (hardening) complete**.
+- **Executed**: 12 / 16.
+- **Phase 6 (assets/runtime) in progress**: plumbing landed; substitution (10b), nginx (11), certificate (13) pending.
 - **Working code at every commit**: yes.
 
 ## Per-step note files

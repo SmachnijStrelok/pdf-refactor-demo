@@ -42,7 +42,9 @@ final class GenerateLeaseAgreementPdf
 
         $document = $this->documentRenderer->render(new RenderDocumentRequest(
             template: $this->templateProvider->getTemplate(),
-            templateVariables: $payload->toTemplateVariables(),
+            templateVariables: array_merge($payload->toTemplateVariables(), [
+                'assetBasePath' => $this->templateProvider->getAssetBasePath(),
+            ]),
             pageLayout: $this->templateProvider->getPageLayout(),
         ));
 
