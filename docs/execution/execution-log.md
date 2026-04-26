@@ -31,7 +31,7 @@ into 6a/6b/6c and commit 10 split into 10a/10b — see
 | 10b | Commit 10b | `ce97bd0` | asset (template substitution: agreement + handover) | yes | preserved (default PDF_ASSET_BASE_PATH gives byte-identical-equivalent wkhtml output) | exact match |
 | 11 | Commit 11 | `e8e238a` | runtime (nginx /_pdf-assets/ + .env.dist gotenberg flip hint) | yes | preserved (default rendering unchanged) | exact match |
 | 12 | Commit 12 | `e255a0c` | docs (component documentation) | yes | preserved | exact match |
-| 13 | Commit 13 | `<HASH-13>` | migration (third caller) + deferred deletions + certificate template substitution | yes | preserved (all 7 must-stay-ugly survivors intact) | exact match — closes divergence #1 |
+| 13 | Commit 13 | `ddd4c22` | migration (third caller) + deferred deletions + certificate template substitution | yes | preserved (all 7 must-stay-ugly survivors intact) | exact match — closes divergence #1 |
 
 ## Status
 
