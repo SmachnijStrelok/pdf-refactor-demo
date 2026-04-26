@@ -429,20 +429,27 @@ docs last in the sequence makes the lag visible in the commit history.
 | 0 | (none) | precondition | n/a |
 | 1 | 1, 2, 3 | additive only | adapter-first for the old engine |
 | 2 | 4, 5 | migration | three callers, three shapes |
-| 3 | 6 | additive (engine + dual-mode) | dual-mode default-off feature switches |
+| 3 | 6a, 6b, 6c | additive (engine + dual-mode + dev container) | dual-mode default-off feature switches |
 | 4 | 7 | deletion | "the consequence-bearing commit" |
 | 5 | 8, 9 | hardening + speculative-API removal | architecture pass produces what implementation deletes |
-| 6 | 10, 11, 13 | asset/runtime migration | "the engine swap is not the hard part" |
+| 6 | 10a, 10b, 11, 13 | asset/runtime migration | "the engine swap is not the hard part" |
 | 7 | 12 | docs only | documentation lag |
 
-This is not a textbook order. It reflects the original chronicle.
-The plan is faithful to it.
+This is not a textbook order. It reflects the original chronicle
+with two **deliberate atomicity splits** documented in § F:
+
+- the chronicle's commit 6 splits into 6a/6b/6c (HTTP client → dispatch → dev container),
+- the chronicle's commit 10 splits into 10a/10b (plumbing → template substitution).
+
+The 13 chronicle commits become **16 executable commits** in the
+synthetic plan. The phase shape, the migration story, and the
+intentional-debt survivors are unchanged.
 
 ---
 
 ## D. Commit-by-commit breakdown
 
-13 future commits. Each section below has the same shape:
+16 future commits (the chronicle's 13 with two deliberate splits — see § F). Each section below has the same shape:
 
 - **Title** — short imperative.
 - **Type** — additive / migration / switch / cleanup / hardening / docs.
@@ -553,28 +560,63 @@ chronicle's atomicity is part of the article value.
   - The email seam grep — `grep -nE 'pdfService->generate|pdfService->buildFileName' src/Module/LeaseHandover/Service/Admin/DeliveryHandoverEmailService.php` — must still find both calls unchanged.
 - **Resulting state**: handover flow goes through `DocumentRenderer`. Email seam is unchanged. Two of three live callers are off the legacy `PdfGenerator`. The certificate caller is still on it.
 
-### Commit 06 — Add Gotenberg-backed PDF engine with config-driven switch
+### Commit 06a — Add Gotenberg HTTP client and remote PDF engine adapter
 
-- **Type**: additive engine + dual-mode wiring.
-- **Goal**: `PdfEngineInterface` is now aliased to `ConfigurablePdfEngine` which dispatches between `WkhtmlToPdfEngine` and `RemotePdfEngine` based on `PDF_ENGINE`. Default stays `wkhtmltopdf`.
+- **Type**: additive.
+- **Goal**: introduce `GotenbergClient` (multipart cURL POST helper) and `RemotePdfEngine` (delegates to `GotenbergClient`). Both classes exist as code on disk; **no caller routes through them yet**. Pin `PdfEngineInterface` to the legacy `WkhtmlToPdfEngine` with an explicit alias to avoid Symfony autowiring ambiguity now that two implementers exist.
 - **Touches**:
-  - `src/Component/Document/Pdf/{ConfigurablePdfEngine, GotenbergClient, RemotePdfEngine}.php` (new).
-  - `config/services.yaml` (+`gotenberg.base_url`, `pdf.engine` parameters; new service entries; alias `PdfEngineInterface` → `ConfigurablePdfEngine`).
-  - `infra/docker/docker-compose.yml` (+`api-gotenberg` service on `php` network).
-  - `.env.dist` (+`PDF_ENGINE=wkhtmltopdf`, +`GOTENBERG_BASE_URL=http://api-gotenberg:3000`).
-  - `.env` (mirrors `.env.dist`).
+  - `src/Component/Document/Pdf/GotenbergClient.php` (new — wraps cURL, takes `$gotenbergBaseUrl` constructor arg).
+  - `src/Component/Document/Pdf/RemotePdfEngine.php` (new — implements `PdfEngineInterface`, delegates to `GotenbergClient`).
+  - `config/services.yaml` (+`gotenberg.base_url` parameter with default `'http://api-gotenberg:3000'`; service entry for `GotenbergClient` with `$gotenbergBaseUrl: '%gotenberg.base_url%'`; explicit alias `App\Component\Document\Contract\PdfEngineInterface: '@App\Component\Document\Pdf\WkhtmlToPdfEngine'` to keep the existing autowiring behaviour).
+  - `.env.dist` (+`GOTENBERG_BASE_URL=http://api-gotenberg:3000`).
+  - `.env` (mirrors).
 - **What must NOT change**:
-  - Default behaviour for any environment — wkhtmltopdf is still default.
-  - Templates — they still hard-code `file:///app/...` and external CDN URLs. **Gotenberg cannot yet render them correctly**; the engine wiring exists but is not safe to flip until commits 10 + 11 land.
+  - Default behaviour. `PdfEngineInterface` still resolves to `WkhtmlToPdfEngine`.
+  - Templates, callers, routes — none.
+  - `docker-compose.yml` — no Gotenberg container yet (commit 06c).
+- **Why now**: split out from the original commit 6 into the smallest reviewable additive — adapter-first, dispatch-second, container-third. Mirrors the commit-2 + commit-3 split in phase 1.
+- **Compatibility / risk**: zero behaviour change. The explicit alias is the only behavioural shift and it preserves what autowiring did implicitly before this commit.
+- **Verification**:
+  - `bin/console debug:container 'App\Component\Document\Pdf\GotenbergClient'` resolves with `$gotenbergBaseUrl='%gotenberg.base_url%'`.
+  - `bin/console debug:container 'App\Component\Document\Pdf\RemotePdfEngine'` resolves.
+  - `bin/console debug:container 'App\Component\Document\Contract\PdfEngineInterface'` resolves to `WkhtmlToPdfEngine` (still the same as after commit 03; just explicitly aliased now).
+- **Resulting state**: two `PdfEngineInterface` implementers exist; explicit alias keeps the legacy one active; the agreement and handover flows from commits 4 + 5 still render through `WkhtmlToPdfEngine`.
+
+### Commit 06b — Wire `ConfigurablePdfEngine` dual-mode dispatch
+
+- **Type**: additive switch (with default off).
+- **Goal**: introduce `ConfigurablePdfEngine` which `match($engine)`-dispatches between `WkhtmlToPdfEngine` and `RemotePdfEngine`. Replace the `PdfEngineInterface` alias to point at it. Add the `pdf.engine` parameter and `PDF_ENGINE` env default `'wkhtmltopdf'`.
+- **Touches**:
+  - `src/Component/Document/Pdf/ConfigurablePdfEngine.php` (new — constructor: `string $engine`, two `PdfEngineInterface`).
+  - `config/services.yaml` (+`pdf.engine` parameter `'%env(PDF_ENGINE)%'`; service entry for `ConfigurablePdfEngine` with `$engine: '%pdf.engine%'`, `$wkhtmlToPdfEngine: '@App\Component\Document\Pdf\WkhtmlToPdfEngine'`, `$remotePdfEngine: '@App\Component\Document\Pdf\RemotePdfEngine'`; **change** the `PdfEngineInterface` alias to `'@App\Component\Document\Pdf\ConfigurablePdfEngine'`; +`env(PDF_ENGINE): 'wkhtmltopdf'`).
+  - `.env.dist` (+`PDF_ENGINE=wkhtmltopdf`).
+  - `.env` (mirrors).
+- **What must NOT change**:
+  - Default rendering. With `PDF_ENGINE=wkhtmltopdf` (the default), `ConfigurablePdfEngine::generate(...)` falls through `match`'s `default` arm and dispatches to `WkhtmlToPdfEngine` — byte-identical to commit 06a.
+  - Templates, callers, routes — none.
+- **Why now**: split out from the original commit 6. The dispatch logic is the actual switch; isolating it makes the diff easy to review against `ConfigurablePdfEngineTest` (which lands in commit 08).
+- **Compatibility / risk**: rollback = `unset PDF_ENGINE` (or `PDF_ENGINE=wkhtmltopdf`). The `match` default arm is the safety net.
+- **Verification**:
+  - `bin/console debug:container 'App\Component\Document\Pdf\ConfigurablePdfEngine'` shows `$engine='%pdf.engine%'`, the two engine slots wired by name.
+  - `bin/console debug:container 'App\Component\Document\Contract\PdfEngineInterface'` now resolves to `ConfigurablePdfEngine`.
+- **Resulting state**: dispatch is live but inert; default stays wkhtmltopdf; the 3rd caller (certificate) is still on the legacy `PdfGenerator`.
+
+### Commit 06c — Add Gotenberg dev container
+
+- **Type**: runtime / dev-environment additive.
+- **Goal**: add the `api-gotenberg` service to `infra/docker/docker-compose.yml` so developers can exercise `RemotePdfEngine` end-to-end against a local Gotenberg instance. No code change.
+- **Touches**:
+  - `infra/docker/docker-compose.yml` (+`api-gotenberg` service: `image: gotenberg/gotenberg:8`, on the `php` network, exposes `3000:3000` via `${DOCKER_GOTENBERG_PORT:-3000}`).
+- **What must NOT change**:
+  - Code, `.env*`, `services.yaml` — none.
   - `infra/docker/php/Dockerfile` — still installs wkhtmltopdf (intentional debt #5).
   - `infra/charts/fleetbase-api/values.yaml` — untouched (intentional debt #4).
-- **Why now**: phase 3 — added after every live caller is on `DocumentRendererInterface` (commits 4 + 5) so flipping `PDF_ENGINE` later affects all three callers uniformly.
-- **Compatibility / risk**: rollback = unset `PDF_ENGINE` (it falls through `match` default). Risk that someone flips `PDF_ENGINE=gotenberg` before assets are localised — mitigated by `.env.dist` keeping the default and the next two commits being the asset+nginx work.
+- **Why now**: split out from the original commit 6. The container exists only to support manual / future-test verification of the Gotenberg path. Keeping it as a separate commit means the code-change diffs (06a + 06b) are 100% reviewable without `docker-compose.yml` noise.
+- **Compatibility / risk**: zero behaviour change; the container is unused unless someone flips `PDF_ENGINE=gotenberg`. Bringing the container up adds startup time to `docker compose up` for everyone.
 - **Verification**:
-  - `bin/console debug:container 'App\Component\Document\Pdf\ConfigurablePdfEngine'` shows `$engine='%pdf.engine%'`, the two engine slots wired by alias.
-  - `bin/console debug:container 'App\Component\Document\Contract\PdfEngineInterface'` resolves to `ConfigurablePdfEngine`.
-  - `docker compose config` (or `docker-compose -f infra/docker/docker-compose.yml config`) lists `api-gotenberg`.
-- **Resulting state**: dual-engine is live but inert; default stays wkhtmltopdf; the 3rd caller is still on the legacy PdfGenerator.
+  - `grep -nE 'api-gotenberg' infra/docker/docker-compose.yml` → 2 matches (`api-gotenberg:` service key + `container_name: api-gotenberg`).
+  - `docker compose -f infra/docker/docker-compose.yml config` lists `api-gotenberg`.
+- **Resulting state**: dev compose has Gotenberg; nothing exercises it unless explicitly opted into. Phase 3 is closed.
 
 ### Commit 07 — Remove dead legacy PDF services and template wrappers
 
@@ -644,36 +686,56 @@ chronicle's atomicity is part of the article value.
   - `bin/console cache:warmup` passes.
 - **Resulting state**: `Component\Document` exposes only what is consumed.
 
-### Commit 10 — Stabilize PDF template assets: local fonts, configurable base path
+### Commit 10a — Introduce `PDF_ASSET_BASE_PATH` indirection (no template changes)
 
-- **Type**: asset & template hardening.
-- **Goal**: localise external dependencies and introduce `assetBasePath` indirection so the same templates render correctly under wkhtmltopdf (`file://` default) and Gotenberg (HTTP URL).
+- **Type**: additive (no-op runtime change).
+- **Goal**: add the env-var / parameter / DI plumbing for `assetBasePath`, plus the local font + logo binaries, **without** changing any Twig template. The new variable is threaded through both `*TemplateProvider` constructors into `templateVariables`, but no template references it yet — so the at-runtime PDF output is identical to before.
 - **Touches**:
   - `src/Resources/fonts/{lato/lato-latin.woff2, caveat/caveat-latin.woff2, inter/inter.woff2, roboto-flex/roboto-flex-{light,medium,bold}.woff2}` (new binaries — synthetic placeholders).
   - `src/Resources/images/fleetbase-logo.png` (new binary — synthetic placeholder).
-  - `src/Resources/pdf-template/lease-agreement.html.twig` (replace `https://fonts.googleapis.com/...` and `https://cdn.fleetbase.io/images/fleetbase-logo.png` with `{{ assetBasePath }}/...`).
-  - `src/Resources/pdf-template/base-delivery-handover.html.twig` (replace `file:///app/src/Resources/...` with `{{ assetBasePath }}/...`).
-  - The 6 partials under `src/Resources/pdf-template/delivery-handover/` (only those that reference assets — most do not).
   - `.env.dist` (+`PDF_ASSET_BASE_PATH=file:///app/src/Resources`).
   - `.env` (mirrors).
-  - `config/services.yaml` (+`pdf.asset_base_path` parameter, env default `env(PDF_ASSET_BASE_PATH)`).
-  - `src/Module/LeaseAgreement/Document/Template/LeaseAgreementTemplateProvider.php` (constructor takes `$pdfAssetBasePath`; expose via `getAssetBasePath(): string`; use case puts it in `templateVariables`).
+  - `config/services.yaml` (+`pdf.asset_base_path` parameter, env default `env(PDF_ASSET_BASE_PATH): 'file:///app/src/Resources'`).
+  - `src/Module/LeaseAgreement/Document/Template/LeaseAgreementTemplateProvider.php` (constructor takes `$pdfAssetBasePath`; expose via `getAssetBasePath(): string`).
   - `src/Module/LeaseHandover/Service/Document/DeliveryHandoverTemplateProvider.php` (same).
   - `src/Module/LeaseAgreement/Application/GenerateLeaseAgreementPdf/GenerateLeaseAgreementPdf.php` (add `'assetBasePath' => $templateProvider->getAssetBasePath()` to template variables).
   - `src/Module/LeaseHandover/Service/Admin/DeliveryHandoverPdfService.php` (same).
 - **What must NOT change**:
-  - Default `PDF_ASSET_BASE_PATH=file:///app/src/Resources` keeps wkhtmltopdf rendering working byte-identically (the `file://` paths just become parameter-driven).
-  - The certificate flow templates — the certificate has not been migrated yet (commit 13). The certificate template stays externally-loaded for one more commit.
-  - nginx — no `/_pdf-assets` route yet (commit 11).
-- **Why now**: phase 6 — the `assetBasePath` indirection is the precondition for Gotenberg readiness. Without commit 11, Gotenberg cannot yet fetch the assets, but commit 10 alone keeps wkhtmltopdf working.
-- **Compatibility / risk**: medium — every template touched. Risk of typos in the env parameter name. Mitigation: the default value preserves the existing literal path.
+  - **Twig templates**. `lease-agreement.html.twig` and `base-delivery-handover.html.twig` still hard-code `https://fonts.googleapis.com/...`, `https://cdn.fleetbase.io/...`, and `file:///app/src/Resources/...`. The new `assetBasePath` variable is wired into the templateVariables array but no template uses it. **(falls in commit 10b.)**
+  - The certificate template — still has externals (falls in commit 13).
+  - nginx — no `/_pdf-assets` route (commit 11).
+  - `infra/docker/php/Dockerfile`, `infra/charts/fleetbase-api/values.yaml` — intentional debt #4 + #5.
+- **Why now**: split out from the original commit 10. Separating the plumbing from the template substitution means a `git revert` of 10b is safe and leaves 10a's infrastructure for a second attempt.
+- **Compatibility / risk**: zero behaviour change. The new `templateVariables['assetBasePath']` key is pure dead data until commit 10b consumes it.
 - **Verification**:
-  - `grep -rnF 'fonts.googleapis.com' src/Resources/pdf-template/` → 0 matches (was 1 in baseline).
+  - `bin/console debug:container 'App\Module\LeaseAgreement\Document\Template\LeaseAgreementTemplateProvider'` shows `$pdfAssetBasePath='%pdf.asset_base_path%'`.
+  - `bin/console debug:container 'App\Module\LeaseHandover\Service\Document\DeliveryHandoverTemplateProvider'` shows the same.
+  - `find src/Resources/{fonts,images} -type f | wc -l` → ≥ 6.
+  - `grep -rnF 'fonts.googleapis.com' src/Resources/pdf-template/` → still 1 match (unchanged).
+  - `grep -rnF 'cdn.fleetbase.io' src/Resources/pdf-template/` → still 1 match.
+  - `grep -rnF 'file:///app/src/Resources' src/Resources/pdf-template/` → still 4 matches in `base-delivery-handover.html.twig`.
+- **Resulting state**: `assetBasePath` is wired end-to-end but no template renders against it. Default rendering is byte-identical to pre-10a.
+
+### Commit 10b — Use `{{ assetBasePath }}` in agreement and handover templates
+
+- **Type**: asset & template hardening.
+- **Goal**: replace every external CDN URL and every `file:///app/...` literal in the agreement and handover templates with `{{ assetBasePath }}/...`. With the default `PDF_ASSET_BASE_PATH=file:///app/src/Resources` (set in 10a), wkhtmltopdf rendering is byte-identical; with `PDF_ASSET_BASE_PATH=http://api-nginx/_pdf-assets` (after commit 11), Gotenberg can fetch the same assets.
+- **Touches**:
+  - `src/Resources/pdf-template/lease-agreement.html.twig` (replace `https://fonts.googleapis.com/css?family=Lato` with a local `@font-face` rule pointing at `{{ assetBasePath }}/fonts/lato/lato-latin.woff2`; replace `https://cdn.fleetbase.io/images/fleetbase-logo.png` with `{{ assetBasePath }}/images/fleetbase-logo.png`).
+  - `src/Resources/pdf-template/base-delivery-handover.html.twig` (replace the four `file:///app/src/Resources/fonts/...` URLs with `{{ assetBasePath }}/fonts/...`).
+  - The 6 partials under `src/Resources/pdf-template/delivery-handover/` — touch only those that reference assets (verify with grep; most do not).
+- **What must NOT change**:
+  - Twig template variable names. The substitution is `https://...` → `{{ assetBasePath }}/...` and `file:///app/src/Resources/...` → `{{ assetBasePath }}/...`. No other refactor.
+  - The certificate template — still has the external Caveat-font reference; falls in commit 13.
+- **Why now**: split out from the original commit 10. The substitution is the riskiest sub-step (one typo and a font goes missing); isolating it makes the verification grep explicit per-substitution.
+- **Compatibility / risk**: medium — every template touched. Risk of typos. Mitigation: post-commit greps assert zero remaining external CDN URLs and zero remaining `file:///app/src/Resources` literals across agreement+handover templates.
+- **Verification**:
+  - `grep -rnF 'fonts.googleapis.com' src/Resources/pdf-template/` → 0 matches (was 1 before 10b).
   - `grep -rnF 'cdn.fleetbase.io' src/Resources/pdf-template/` → 0 matches (was 1).
   - `grep -rnF 'file:///app/src/Resources' src/Resources/pdf-template/` → 0 matches (was 4 in `base-delivery-handover.html.twig`).
-  - `grep -rnE '\{\{ assetBasePath \}\}/' src/Resources/pdf-template/` → multiple matches.
-  - `bin/console debug:container 'App\Module\LeaseAgreement\Document\Template\LeaseAgreementTemplateProvider'` shows `$pdfAssetBasePath='%pdf.asset_base_path%'`.
-- **Resulting state**: agreement and handover templates are portable; certificate template still has externals; default rendering still works under wkhtmltopdf.
+  - `grep -rnE '\{\{ assetBasePath \}\}' src/Resources/pdf-template/` → ≥ 4 matches.
+  - The certificate template still has its external Caveat reference: `grep -nE 'fonts.googleapis.com.*Caveat' src/Resources/pdf-template/driver-certificate.html.twig` → 1 match (will fall in commit 13).
+- **Resulting state**: agreement and handover templates are portable; certificate template still has the Caveat external; default rendering still works under wkhtmltopdf.
 
 ### Commit 11 — Add nginx PDF asset route and keep file-based PDF mode as default
 
@@ -860,16 +922,18 @@ Yes.
 
 ### 4. Does the plan preserve the migration story?
 
-Yes — with one explicit, documented divergence.
+Yes — with three explicit, documented divergences.
 
-- The 13 commit titles match `commit-timeline.md` one-for-one.
+- The 13 chronicle commit *titles* and *intent* are preserved
+  one-for-one; two of them split into multiple synthetic commits for
+  atomicity (see "Atomicity-driven splits" below).
 - The phases reflect the documented logic (additive → migrate →
   Gotenberg → cleanup → harden → assets → docs), not a tutorial
   restructuring.
 - The intentional-debt survivors are all listed in § E and protected
   by the compatibility checklist.
 
-**Documented divergence — Commit-7 deletion-list**:
+**Divergence #1 — Commit-7 deletion-list deferral**:
 
 | Item | `commit-timeline.md` says | Synthetic plan says | Reason |
 |---|---|---|---|
@@ -890,6 +954,42 @@ synthetic plan resolves the inconsistency by deferring four
 deletions to commit 13. The article angle for this is the same:
 "deletion is what's left after migration, not before — and incidental
 remaining survivors get cleaned up alongside the last migration".
+
+**Divergence #2 — Atomicity-driven split of commit 6**:
+
+The chronicle's commit 6 ("Add Gotenberg-backed PDF engine with
+config-driven switch") bundles three independent ideas: the HTTP
+client + remote engine adapter, the dispatch wiring, and the dev
+container. The synthetic plan splits it into three separately
+reviewable commits:
+
+| Synthetic | Idea | Why split |
+|---|---|---|
+| 6a | Add `GotenbergClient` + `RemotePdfEngine`; explicitly alias `PdfEngineInterface → WkhtmlToPdfEngine` to keep autowiring deterministic | Adapter-first principle (same as commit 02 vs commit 03) |
+| 6b | Add `ConfigurablePdfEngine`; flip the alias to `→ ConfigurablePdfEngine`; introduce `pdf.engine` parameter + `PDF_ENGINE` env var | Dispatch logic is the actual switch and deserves its own diff for review against `ConfigurablePdfEngineTest` (commit 8) |
+| 6c | Add `api-gotenberg` to `docker-compose.yml` | Pure dev-environment runtime addition; keeping it separate keeps the code-change diffs in 6a + 6b free of compose noise |
+
+This is **not** a behavioural divergence — the resulting state after
+commit 6c is identical to the chronicle's commit 6 resulting state.
+It is an atomicity divergence chosen to make each diff reviewable
+in isolation.
+
+**Divergence #3 — Atomicity-driven split of commit 10**:
+
+The chronicle's commit 10 ("Stabilize PDF template assets: local
+fonts, configurable base path") bundles binaries + env/parameter
+plumbing + Twig substitutions across multiple templates. The
+substitution is the riskiest sub-step (a single typo silently breaks
+a font). The synthetic plan splits it into:
+
+| Synthetic | Idea | Why split |
+|---|---|---|
+| 10a | Add `PDF_ASSET_BASE_PATH` env + `pdf.asset_base_path` parameter; thread it through both `*TemplateProvider` constructors into `templateVariables`; commit the font + logo binaries. **No template substitution.** | Pure infrastructure addition; no Twig template changes; safely revertable on its own |
+| 10b | Replace external CDN URLs and `file:///app/...` literals in the agreement and handover templates with `{{ assetBasePath }}/...` | The actual template substitution; isolated diff makes the verification grep precise |
+
+Same as Divergence #2, this is atomicity-only — the chronicle's
+commit 10 resulting state equals the synthetic plan's resulting state
+after commit 10b.
 
 ### 5. Does the plan avoid tutorial-style fake cleanliness?
 
@@ -926,9 +1026,23 @@ which is out of scope for the synthetic plan).
 
 ### Audit summary
 
-The plan is faithful to the migration story with one **documented**
-divergence (commit 7 deletion list) that is necessary for the
-working-code rule. The riskiest commits are 7, 10, and 13 — all of
+The plan is faithful to the migration story with three **documented**
+divergences:
+
+- **#1 (behavioural)**: commit-7 deletion-list deferral, necessary for
+  the working-code rule.
+- **#2 (atomicity)**: commit 6 split into 6a/6b/6c, separating
+  adapter / dispatch / dev container.
+- **#3 (atomicity)**: commit 10 split into 10a/10b, separating
+  infrastructure plumbing from template substitution.
+
+The two atomicity splits do not change behaviour at any phase
+boundary — the final state after each split's last sub-commit equals
+the chronicle's state after the original single commit.
+
+13 chronicle commits become **16 synthetic plan commits** in
+execution order: 01, 02, 03, 04, 05, 06a, 06b, 06c, 07, 08, 09, 10a,
+10b, 11, 12, 13. The riskiest commits are 7, 10b, and 13 — all of
 which are mid-or-late in the sequence. Every commit leaves working
 code. Cleanup is split realistically across commits 7, 9, and 13.
 The intentional-debt items are all preserved.

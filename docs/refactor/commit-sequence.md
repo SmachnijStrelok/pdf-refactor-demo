@@ -1,10 +1,15 @@
 # Commit sequence — operational view
 
-Concise one-page version of the 13-commit refactor plan, optimised for
+Concise one-page version of the 16-commit refactor plan, optimised for
 execution in Step 1.5. Full detail per commit is in
 `refactor-plan.md` § D. Per-commit invariants are in
 `compatibility-checklist.md`. Per-commit execution structure is in
 `step-execution-template.md`.
+
+The chronicle's 13 commits become **16 synthetic plan commits**: the
+chronicle's commit 6 splits into 6a/6b/6c and the chronicle's commit
+10 splits into 10a/10b. The reason for both splits is documented in
+`refactor-plan.md` § F (Divergences #2 and #3).
 
 | # | Type | Phase | Title | Working code after? | Depends on |
 |---|---|---|---|---|---|
@@ -13,16 +18,19 @@ execution in Step 1.5. Full detail per commit is in
 | 03 | additive | 1 | Add WkhtmlToPdfEngine behind PdfEngineInterface | yes | 01, 02 |
 | 04 | migration | 2 | Refactor LeaseAgreement PDF flow to DocumentRenderer | yes | 01, 02, 03 |
 | 05 | migration | 2 | Refactor DeliveryHandover PDF flow to DocumentRenderer | yes | 01, 02, 03 |
-| 06 | additive switch | 3 | Add Gotenberg-backed PDF engine with config-driven switch | yes (default off) | 03 |
-| 07 | cleanup | 4 | Remove dead legacy PDF services and template wrappers | yes | 04, 05 (and 06 wired the engine but deletion is gated by callers, not by Gotenberg) |
-| 08 | hardening | 5 | Fix FQCN import, improve ConfigurablePdfEngine testability, add tests | yes | 06 |
+| 06a | additive | 3 | Add Gotenberg HTTP client and remote PDF engine adapter | yes | 03 |
+| 06b | additive switch | 3 | Wire ConfigurablePdfEngine dual-mode dispatch | yes (default off) | 06a |
+| 06c | runtime | 3 | Add Gotenberg dev container | yes | 06b |
+| 07 | cleanup | 4 | Remove dead legacy PDF services and template wrappers | yes | 04, 05 |
+| 08 | hardening | 5 | Fix FQCN import, improve ConfigurablePdfEngine testability, add tests | yes | 06b |
 | 09 | cleanup | 5 | Remove dead TemplateRegistry and unused createInlineResponse | yes | 04, 05, 08 |
-| 10 | asset | 6 | Stabilize PDF template assets: local fonts, configurable base path | yes | 04, 05 |
-| 11 | runtime | 6 | Add nginx PDF asset route and keep file-based PDF mode as default | yes | 10 |
-| 12 | docs | 7 | Add Document component documentation, mark PdfGenerator as legacy | yes | 04, 05, 07, 09, 10, 11 |
-| 13 | migration | 6 | Driver Academy: new PDF generation | yes | 06, 10 |
+| 10a | additive | 6 | Introduce PDF_ASSET_BASE_PATH indirection (no template changes) | yes | 04, 05 |
+| 10b | asset | 6 | Use {{ assetBasePath }} in agreement and handover templates | yes | 10a |
+| 11 | runtime | 6 | Add nginx PDF asset route and keep file-based PDF mode as default | yes | 10b |
+| 12 | docs | 7 | Add Document component documentation, mark PdfGenerator as legacy | yes | 04, 05, 07, 09, 10b, 11 |
+| 13 | migration | 6 | Driver Academy: new PDF generation | yes | 06b, 10b |
 
-**Working code after every step? Yes — for all 13.** No commit should
+**Working code after every step? Yes — for all 16.** No commit should
 leave the project unbuildable. The Phase 0 baseline confirmation is
 itself a precondition, not a commit.
 
@@ -95,17 +103,45 @@ and `APP_ENV=prod APP_DEBUG=0` for `bin/console` invocations.**
     `FilenameBuilder`, `DocumentRenderer`, `DocumentResponseFactory`)
     and no `DeliveryHandoverPdfBuilder` argument.
 
-### Commit 06
+### Commit 06a
 
-- **Message**: `Add Gotenberg-backed PDF engine with config-driven switch`
-- **Purpose**: introduce `RemotePdfEngine` + `GotenbergClient` +
-  `ConfigurablePdfEngine` and the `PDF_ENGINE` env var. Add
-  `api-gotenberg` to docker-compose. Default stays `wkhtmltopdf`.
+- **Message**: `Add Gotenberg HTTP client and remote PDF engine adapter`
+- **Purpose**: introduce `GotenbergClient` (multipart cURL POST helper)
+  and `RemotePdfEngine` (`PdfEngineInterface` impl that delegates to
+  `GotenbergClient`). Add `gotenberg.base_url` parameter and
+  `GOTENBERG_BASE_URL` env var. Pin `PdfEngineInterface →
+  WkhtmlToPdfEngine` with an explicit alias to avoid autowiring
+  ambiguity now that two implementers exist.
 - **Depends on**: 03.
 - **Verification**:
-  - `bin/console debug:container 'App\Component\Document\Contract\PdfEngineInterface'` resolves to `ConfigurablePdfEngine`.
-  - `grep -nE 'api-gotenberg' infra/docker/docker-compose.yml` → 2 matches (service name + container_name).
+  - `bin/console debug:container 'App\Component\Document\Pdf\GotenbergClient'` resolves with `$gotenbergBaseUrl='%gotenberg.base_url%'`.
+  - `bin/console debug:container 'App\Component\Document\Pdf\RemotePdfEngine'` resolves.
+  - `bin/console debug:container 'App\Component\Document\Contract\PdfEngineInterface'` still resolves to `WkhtmlToPdfEngine` (just explicitly aliased).
+  - `grep -nE 'GOTENBERG_BASE_URL' .env.dist` → 1 match.
+
+### Commit 06b
+
+- **Message**: `Wire ConfigurablePdfEngine dual-mode dispatch`
+- **Purpose**: introduce `ConfigurablePdfEngine`, repoint the
+  `PdfEngineInterface` alias at it, add `pdf.engine` parameter and
+  `PDF_ENGINE` env default `'wkhtmltopdf'`.
+- **Depends on**: 06a.
+- **Verification**:
+  - `bin/console debug:container 'App\Component\Document\Pdf\ConfigurablePdfEngine'` shows `$engine='%pdf.engine%'` plus the two engine slots wired by name.
+  - `bin/console debug:container 'App\Component\Document\Contract\PdfEngineInterface'` now resolves to `ConfigurablePdfEngine`.
   - `grep -nE 'PDF_ENGINE' .env.dist` → 1 match.
+
+### Commit 06c
+
+- **Message**: `Add Gotenberg dev container`
+- **Purpose**: add the `api-gotenberg` service to
+  `infra/docker/docker-compose.yml` so developers can exercise
+  `RemotePdfEngine` against a local Gotenberg instance. No code
+  change.
+- **Depends on**: 06b.
+- **Verification**:
+  - `grep -nE 'api-gotenberg' infra/docker/docker-compose.yml` → 2 matches (`api-gotenberg:` service key + `container_name: api-gotenberg`).
+  - `docker compose -f infra/docker/docker-compose.yml config` lists `api-gotenberg`.
 
 ### Commit 07
 
@@ -134,7 +170,7 @@ and `APP_ENV=prod APP_DEBUG=0` for `bin/console` invocations.**
 - **Message**: `Fix FQCN import, improve ConfigurablePdfEngine testability, add tests`
 - **Purpose**: tighten `ConfigurablePdfEngine` ctor types; add unit
   test covering the three dispatch branches.
-- **Depends on**: 06.
+- **Depends on**: 06b.
 - **Verification**:
   - `phpunit tests/Unit/Component/Document/ConfigurablePdfEngineTest.php` — green.
   - `grep -nE '\\\\App\\\\Component\\\\Document' src/Module/LeaseHandover/Service/Admin/DeliveryHandoverPdfService.php` → 0 matches (the FQCN was replaced by a `use` import).
@@ -148,20 +184,36 @@ and `APP_ENV=prod APP_DEBUG=0` for `bin/console` invocations.**
 - **Verification**:
   - `grep -rnE 'TemplateRegistry|createInlineResponse' src/ tests/` → 0 matches.
 
-### Commit 10
+### Commit 10a
 
-- **Message**: `Stabilize PDF template assets: local fonts, configurable base path`
-- **Purpose**: add `PDF_ASSET_BASE_PATH` env var; commit fonts and
-  logo binaries; replace external CDN and `file:///app` references
-  with `{{ assetBasePath }}/...`; thread through both template
-  providers.
+- **Message**: `Introduce PDF_ASSET_BASE_PATH indirection (no template changes)`
+- **Purpose**: add the env var, parameter, font/logo binaries, and
+  thread `assetBasePath` through both template providers and into
+  `templateVariables`. No Twig template touches yet — the new variable
+  is unused in the templates.
 - **Depends on**: 04, 05.
 - **Verification**:
-  - `grep -rnF 'fonts.googleapis.com' src/Resources/pdf-template/` → 0 matches.
-  - `grep -rnF 'cdn.fleetbase.io' src/Resources/pdf-template/` → 0 matches.
-  - `grep -rnF 'file:///app/src/Resources' src/Resources/pdf-template/` → 0 matches.
-  - `grep -rnE '\{\{ assetBasePath \}\}' src/Resources/pdf-template/` → ≥ 4 matches.
+  - `bin/console debug:container 'App\Module\LeaseAgreement\Document\Template\LeaseAgreementTemplateProvider'` shows `$pdfAssetBasePath='%pdf.asset_base_path%'`.
+  - `bin/console debug:container 'App\Module\LeaseHandover\Service\Document\DeliveryHandoverTemplateProvider'` shows the same.
   - `find src/Resources/{fonts,images} -type f | wc -l` → ≥ 6.
+  - `grep -rnF 'fonts.googleapis.com' src/Resources/pdf-template/` → still 1 match (templates not yet touched).
+  - `grep -rnF 'cdn.fleetbase.io' src/Resources/pdf-template/` → still 1 match.
+  - `grep -rnF 'file:///app/src/Resources' src/Resources/pdf-template/` → still 4 matches.
+
+### Commit 10b
+
+- **Message**: `Use {{ assetBasePath }} in agreement and handover templates`
+- **Purpose**: replace external CDN URLs and `file:///app/...`
+  literals in `lease-agreement.html.twig` and
+  `base-delivery-handover.html.twig` (and any handover partials that
+  reference assets) with `{{ assetBasePath }}/...`.
+- **Depends on**: 10a.
+- **Verification**:
+  - `grep -rnF 'fonts.googleapis.com' src/Resources/pdf-template/` → 0 matches in agreement+handover (was 1).
+  - `grep -rnF 'cdn.fleetbase.io' src/Resources/pdf-template/` → 0 matches (was 1).
+  - `grep -rnF 'file:///app/src/Resources' src/Resources/pdf-template/` → 0 matches (was 4).
+  - `grep -rnE '\{\{ assetBasePath \}\}' src/Resources/pdf-template/` → ≥ 4 matches.
+  - The certificate template still has its external Caveat reference: `grep -nE 'fonts.googleapis.com.*Caveat' src/Resources/pdf-template/driver-certificate.html.twig` → 1 match (will fall in commit 13).
 
 ### Commit 11
 
@@ -169,7 +221,7 @@ and `APP_ENV=prod APP_DEBUG=0` for `bin/console` invocations.**
 - **Purpose**: nginx serves `/_pdf-assets/(.+\.(woff2|woff|ttf|svg|png|jpg))$` from
   `/app/src/Resources/$1`; `.env.dist` shows the two-line flip to
   Gotenberg mode.
-- **Depends on**: 10.
+- **Depends on**: 10b.
 - **Verification**:
   - `grep -nE '_pdf-assets' infra/docker/nginx/nginx-fleetbase.conf` → 1 match.
   - `grep -nE 'PDF_ENGINE=gotenberg' .env.dist` → 1 match (commented or as a how-to flip example).
@@ -180,7 +232,7 @@ and `APP_ENV=prod APP_DEBUG=0` for `bin/console` invocations.**
 - **Message**: `Add Document component documentation, mark PdfGenerator as legacy`
 - **Purpose**: documentation lag — describe `Component\Document` and
   reduce `Component\PdfGenerator` doc to "superseded; only Object/Helper survive".
-- **Depends on**: 04, 05, 07, 09, 10, 11.
+- **Depends on**: 04, 05, 07, 09, 10b, 11.
 - **Verification**: files exist; no broken markdown links.
 
 ### Commit 13
@@ -193,7 +245,7 @@ and `APP_ENV=prod APP_DEBUG=0` for `bin/console` invocations.**
   `Pdf/PdfTemplateInterface`, `Pdf/LayoutConfig`). **No Payload DTO.**
   Migrate the certificate template to `{{ assetBasePath }}` for its
   Caveat font.
-- **Depends on**: 06, 10.
+- **Depends on**: 06b, 10b.
 - **Verification**:
   - `find src/Component/PdfGenerator/Pdf -name '*.php' 2>/dev/null` → empty.
   - `find src/Component/PdfGenerator -maxdepth 1 -name '*.php' 2>/dev/null` → empty.
@@ -207,11 +259,14 @@ and `APP_ENV=prod APP_DEBUG=0` for `bin/console` invocations.**
 
 ## Risk-ranked summary
 
-- **Riskiest**: 07 (the consequence-bearing deletion), 10 (asset
-  migration touches every template), 13 (the only commit that
-  combines a migration and an asset change).
-- **Purely additive (no behaviour change possible)**: 01, 02, 03, 06
-  (the engine is added but the default keeps everything wkhtmltopdf).
+- **Riskiest**: 07 (the consequence-bearing deletion), 10b (template
+  substitution — one typo silently breaks a font), 13 (combines the
+  certificate migration with the deletion of five deferred legacy
+  classes plus a template asset change).
+- **Purely additive (no behaviour change possible)**: 01, 02, 03,
+  06a, 06b (the engine is added but the default keeps everything
+  wkhtmltopdf), 06c (dev-container only, no code change), 10a (env
+  + parameter plumbing only, templates unchanged).
 - **Engine/runtime switches**: none. There is **no commit in this
   plan that flips `PDF_ENGINE` to `gotenberg`** in any committed
   config. The flip is a per-environment runtime change that lives

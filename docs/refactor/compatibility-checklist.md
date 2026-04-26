@@ -70,24 +70,24 @@ break the migration narrative or the runtime:
 - `PDF_BINARY` and `PDF_ENABLE_XVFB` env vars in `.env`/`.env.dist`
   — same as above, present from baseline and never removed in this
   plan.
-- `pdf.engine` parameter — introduced in commit 6. Default
+- `pdf.engine` parameter — introduced in commit 6b. Default
   `'wkhtmltopdf'`. **Must default to `wkhtmltopdf` at every later
   commit.** The plan does not contain a commit that flips the
   default.
-- `pdf.asset_base_path` parameter — introduced in commit 10. Default
+- `pdf.asset_base_path` parameter — introduced in commit 10a. Default
   `'file:///app/src/Resources'`. **Must default to the literal
   legacy path** so wkhtmltopdf rendering works byte-identically
-  after commit 10.
-- `gotenberg.base_url` parameter — introduced in commit 6. Default
+  after commit 10a.
+- `gotenberg.base_url` parameter — introduced in commit 6a. Default
   `'http://api-gotenberg:3000'`. The default is only meaningful
   inside docker-compose; outside, Gotenberg is unreachable, and
   `PDF_ENGINE=wkhtmltopdf` keeps everything working anyway.
 
 ---
 
-## D. Old asset-mode expectations (commits 1–9)
+## D. Old asset-mode expectations (commits 1–10a)
 
-Before commit 10, every template must keep its baseline asset
+Before commit 10b, every template must keep its baseline asset
 references:
 
 - `lease-agreement.html.twig` keeps
@@ -98,18 +98,25 @@ references:
 - `driver-certificate.html.twig` keeps
   `https://fonts.googleapis.com/css?family=Caveat`.
 
-These references are removed *only* by commit 10 (agreement +
+These references are removed *only* by commit 10b (agreement +
 handover) and commit 13 (certificate). Do not move the asset work
 earlier — the migration story relies on the engine + caller migration
 being decoupled from the template work.
 
-After commit 10:
+After commit 10a (no template changes yet):
+
+- `src/Resources/fonts/` and `src/Resources/images/` exist with
+  font/logo binaries committed.
+- `pdf.asset_base_path` parameter is wired through both
+  `*TemplateProvider` constructors into `templateVariables`.
+- **Templates are still unchanged** — the new `assetBasePath`
+  variable is dead data inside `templateVariables`.
+
+After commit 10b:
 
 - The agreement and handover templates use `{{ assetBasePath }}/...`.
 - The certificate template still uses
   `https://fonts.googleapis.com/css?family=Caveat` until commit 13.
-- `src/Resources/fonts/` and `src/Resources/images/` exist with
-  font/logo binaries committed.
 
 After commit 13:
 
@@ -119,23 +126,34 @@ After commit 13:
 
 ---
 
-## E. Old PDF-mode expectations (commits 1–6)
+## E. Old PDF-mode expectations (commits 1–6c)
 
-Before commit 6:
+Before commit 6a:
 
 - `App\Component\PdfGenerator\PdfGenerator::generate(...)` is the only
   PDF render path. `App\Component\Document\Pdf\WkhtmlToPdfEngine`
   exists from commit 3 onward but has no caller.
 - `bin/console debug:container 'App\Component\PdfGenerator\PdfGenerator'`
-  resolves throughout commits 1–6.
+  resolves throughout commits 1–6c.
 
-After commit 6:
+After commit 6a:
 
-- `WkhtmlToPdfEngine` is the active engine for every caller already
-  on `DocumentRendererInterface` (agreement + handover from commits
-  4 + 5; certificate still on legacy until commit 13).
-- `ConfigurablePdfEngine` exists but routes to `WkhtmlToPdfEngine`
-  by default.
+- Two `PdfEngineInterface` implementers exist (`WkhtmlToPdfEngine`
+  and `RemotePdfEngine`); explicit alias keeps `WkhtmlToPdfEngine`
+  the active one.
+
+After commit 6b:
+
+- `ConfigurablePdfEngine` is the active alias target. With
+  `PDF_ENGINE=wkhtmltopdf` (the default) it falls through `match`'s
+  `default` arm and dispatches to `WkhtmlToPdfEngine` — byte-identical
+  output to commit 6a.
+
+After commit 6c:
+
+- `api-gotenberg` exists in the dev compose; nothing exercises it
+  unless `PDF_ENGINE=gotenberg` is set explicitly. Default rendering
+  is unchanged.
 
 After commit 7:
 
@@ -181,9 +199,9 @@ the certificate as standalone templates).
 
 ## G. Runtime / container assumptions
 
-| Asset | Baseline state | After commit 6 | After commit 11 | At end (commit 13) |
+| Asset | Baseline state | After commit 6c | After commit 11 | At end (commit 13) |
 |---|---|---|---|---|
-| `infra/docker/docker-compose.yml` | `api-php`, `api-nginx`, `api-mysql`, `api-redis`, `api-mail`. **No PDF service.** | `+api-gotenberg` on `php` network | unchanged | unchanged |
+| `infra/docker/docker-compose.yml` | `api-php`, `api-nginx`, `api-mysql`, `api-redis`, `api-mail`. **No PDF service.** | `+api-gotenberg` on `php` network (added in 6c) | unchanged | unchanged |
 | `infra/docker/php/Dockerfile` | installs `wkhtmltopdf xvfb` | unchanged (intentional debt #5) | unchanged | unchanged |
 | `infra/docker/nginx/nginx-fleetbase.conf` | no `/_pdf-assets` route | unchanged | `+location ~ ^/_pdf-assets/(.+\.(woff2\|woff\|ttf\|svg\|png\|jpg))$` block | unchanged |
 | `infra/charts/fleetbase-api/values.yaml` | only `PDF_BINARY` + `PDF_ENABLE_XVFB` | unchanged (intentional debt #4) | unchanged | unchanged |
@@ -257,7 +275,7 @@ proceed to the next commit.
    intentional debt #4).
 3. **Templates never move** between commits. Filenames and
    directory paths under `src/Resources/pdf-template/` are stable.
-   Only the *content* changes (in commit 10 + 13).
+   Only the *content* changes (in commit 10b + 13).
 4. **`Component\PdfGenerator\Object\*` and
    `Helper\FleetbaseRegionalContactsHelper` survive the entire
    plan**. Every commit must leave them in place. Touching them
