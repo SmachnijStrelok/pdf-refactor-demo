@@ -46,3 +46,11 @@ services:
     App\Component\PdfGenerator\TwigRenderService:
         arguments:
             $kernelRootDir: '%kernel.project_dir%'
+
+    # New rendering pipeline (commits 1–3). The wkhtmltopdf adapter
+    # mirrors the legacy invocation byte-for-byte; reuses the same
+    # pdf.binary / pdf.enable_xvfb parameters.
+    App\Component\Document\Pdf\WkhtmlToPdfEngine:
+        arguments:
+            $binary: '%pdf.binary%'
+            $enableXvfb: '%pdf.enable_xvfb%'
